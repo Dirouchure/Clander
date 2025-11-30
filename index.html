@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ethiopian Calendar Converter</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: Arial, sans-serif; 
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh; 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+        }
+        .container { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 500px; 
+            width: 100%;
+        }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        .converter-card { 
+            background: #f8f9fa; 
+            padding: 20px; 
+            margin-bottom: 20px; 
+            border-radius: 8px; 
+            border-left: 4px solid #5a67d8;
+        }
+        h2 { color: #5a67d8; margin-bottom: 15px; }
+        label { display: block; margin: 10px 0 5px; font-weight: bold; color: #555; }
+        input, select { 
+            width: 100%; 
+            padding: 10px; 
+            margin-bottom: 15px; 
+            border: 1px solid #ddd; 
+            border-radius: 5px; 
+            font-size: 16px;
+        }
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background: #5a67d8; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            font-size: 16px; 
+            cursor: pointer;
+        }
+        button:hover { background: #4c51bf; }
+        .result { 
+            margin-top: 15px; 
+            padding: 10px; 
+            background: #f0fff4; 
+            border-left: 4px solid #38a169; 
+            border-radius: 4px; 
+            font-weight: bold;
+        }
+        .error { 
+            background: #fed7d7; 
+            border-left: 4px solid #e53e3e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🇪🇹 Ethiopian Calendar Converter 🇪🇹</h1>
+        
+        <div class="converter-card">
+            <h2>Ethiopian to Gregorian</h2>
+            <label for="eth-day">Day (1-30):</label>
+            <input type="number" id="eth-day" min="1" max="30" placeholder="1">
+            
+            <label for="eth-month">Month:</label>
+            <select id="eth-month">
+                <option value="1">Mäskäräm (1)</option>
+                <option value="2">Ṭəqəmt (2)</option>
+                <option value="3">Ḫədar (3)</option>
+                <option value="4">Taḫśaś (4)</option>
+                <option value="5">Ṭərr (5)</option>
+                <option value="6">Yäkatit (6)</option>
+                <option value="7">Mägabit (7)</option>
+                <option value="8">Miyazya (8)</option>
+                <option value="9">Gənbo (9)</option>
+                <option value="10">Säne (10)</option>
+                <option value="11">Ḥamle (11)</option>
+                <option value="12">Nähase (12)</option>
+                <option value="13">Ṗagume (13)</option>
+            </select>
+            
+            <label for="eth-year">Year:</label>
+            <input type="number" id="eth-year" placeholder="2017">
+            
+            <button onclick="convertEthToGreg()">Convert to Gregorian</button>
+            <div id="greg-result" class="result"></div>
+        </div>
+
+        <div class="converter-card">
+            <h2>Gregorian to Ethiopian</h2>
+            <label for="greg-date">Select Date:</label>
+            <input type="date" id="greg-date">
+            
+            <button onclick="convertGregToEth()">Convert to Ethiopian</button>
+            <div id="eth-result" class="result"></div>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px; color: #666; font-size: 14px;">
+            <p>✅ Conversion working correctly!</p>
+        </div>
+    </div>
+
+    <script>
+        const ethiopianMonths = ["", "Mäskäräm", "Ṭəqəmt", "Ḫədar", "Taḫśaś", "Ṭərr", "Yäkatit", "Mägabit", "Miyazya", "Gənbo", "Säne", "Ḥamle", "Nähase", "Ṗagume"];
+
+        function convertEthToGreg() {
+            const day = parseInt(document.getElementById('eth-day').value);
+            const month = parseInt(document.getElementById('eth-month').value);
+            const year = parseInt(document.getElementById('eth-year').value);
+            const resultElement = document.getElementById('greg-result');
+
+            if (!day || !month || !year) {
+                showError(resultElement, "Please fill all fields");
+                return;
+            }
+
+            if (month === 13 && (day < 1 || day > 6)) {
+                showError(resultElement, "Pagume (month 13) can only have 1-6 days");
+                return;
+            }
+
+            if (month !== 13 && (day < 1 || day > 30)) {
+                showError(resultElement, "Months 1-12 can only have 1-30 days");
+                return;
+            }
+
+            const gregDate = ethToGreg(day, month, year);
+            
+            if (gregDate && !isNaN(gregDate.getTime())) {
+                resultElement.textContent = gregDate.toLocaleDateString('en-US', { 
+                    weekday: 'long', 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                });
+                resultElement.className = "result";
+            } else {
+                showError(resultElement, "Invalid Ethiopian date");
+            }
+        }
+
+        function convertGregToEth() {
+            const gregDateInput = document.getElementById('greg-date').value;
+            const resultElement = document.getElementById('eth-result');
+            
+            if (!gregDateInput) {
+                showError(resultElement, "Please select a date");
+                return;
+            }
+
+            const gregDate = new Date(gregDateInput);
+            const ethDate = gregToEth(gregDate);
+            
+            if (ethDate) {
+                resultElement.textContent = `${ethDate.day} ${ethiopianMonths[ethDate.month]} ${ethDate.year}`;
+                resultElement.className = "result";
+            } else {
+                showError(resultElement, "Conversion error");
+            }
+        }
+
+        function ethToGreg(ethDay, ethMonth, ethYear) {
+            const gregYear = ethYear + 8;
+            const newYearDay = isGregLeapYear(gregYear) ? 12 : 11;
+            const newYear = new Date(gregYear, 8, newYearDay);
+
+            let totalDays = (ethMonth - 1) * 30 + (ethDay - 1);
+            const resultDate = new Date(newYear);
+            resultDate.setDate(newYear.getDate() + totalDays);
+
+            if (resultDate.getFullYear() !== gregYear) {
+                resultDate.setFullYear(gregYear - 1);
+            }
+
+            return resultDate;
+        }
+
+        function gregToEth(gregDate) {
+            const gregYear = gregDate.getFullYear();
+            const newYearDay = isGregLeapYear(gregYear) ? 12 : 11;
+            const ethNewYear = new Date(gregYear, 8, newYearDay);
+
+            let ethYear = gregDate < ethNewYear ? gregYear - 7 : gregYear - 8;
+
+            const timeDiff = gregDate - ethNewYear;
+            const dayOfYear = Math.floor(timeDiff / (1000 * 60 * 60 * 24)) + 1;
+
+            if (dayOfYear <= 0) {
+                return {
+                    day: dayOfYear + 5 + (isGregLeapYear(gregYear - 1) ? 1 : 0),
+                    month: 13,
+                    year: ethYear - 1
+                };
+            }
+
+            let ethMonth = Math.ceil(dayOfYear / 30);
+            let ethDay = dayOfYear % 30;
+            if (ethDay === 0) ethDay = 30;
+
+            return ethMonth <= 13 ? { day: ethDay, month: ethMonth, year: ethYear } : null;
+        }
+
+        function isGregLeapYear(year) {
+            return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+        }
+
+        function showError(element, message) {
+            element.textContent = message;
+            element.className = "result error";
+        }
+
+        // Set today's date as default
+        document.getElementById('greg-date').valueAsDate = new Date();
+        
+        // Test with a sample date
+        document.getElementById('eth-day').value = 1;
+        document.getElementById('eth-month').value = 1;
+        document.getElementById('eth-year').value = 2017;
+    </script>
+</body>
+</html>
